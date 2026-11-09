@@ -1,33 +1,120 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
+@import '@fontsource-variable/archivo/wdth.css';
 
 @theme {
+  --color-cobalt: #2337ff;
+  --color-paper: #f6f4ef;
+  --color-ink: #111111;
+  --color-lime: #d4ff3a;
+  --color-coral: #ff5a4e;
+
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Archivo Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
-  @apply bg-slate-50 font-sans text-slate-800 antialiased;
+  @apply bg-paper font-sans text-ink antialiased;
 }
 
-/* A few shared building blocks, so templates stay readable. */
-.card {
-  @apply rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-900/5;
+::selection {
+  @apply bg-lime text-ink;
 }
-.card-title {
-  @apply text-base font-semibold text-slate-900;
+
+/* Headings and big numbers: expanded, heavy, tight. */
+.display {
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-weight: 850;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pill buttons. */
+.btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold whitespace-nowrap transition duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40;
+}
+.btn-sm {
+  @apply px-4 py-2 text-[13px];
+}
+.btn-ink {
+  @apply bg-ink text-white hover:bg-ink/85;
+}
+.btn-cobalt {
+  @apply bg-cobalt text-white hover:bg-cobalt/90;
+}
+.btn-lime {
+  @apply bg-lime text-ink hover:brightness-95;
+}
+.btn-white {
+  @apply bg-white text-ink hover:bg-white/90;
+}
+.btn-outline {
+  @apply border border-ink/15 bg-transparent text-ink hover:border-ink/40;
+}
+.btn-icon {
+  @apply inline-flex h-9 w-9 items-center justify-center rounded-full text-ink/40 transition hover:bg-coral/15 hover:text-coral;
+}
+
+.input {
+  @apply block w-full rounded-2xl border border-ink/10 bg-white px-4 py-3 text-[15px] text-ink transition outline-none placeholder:text-ink/35 focus:border-cobalt focus:ring-4 focus:ring-cobalt/15;
 }
 .label {
-  @apply mb-1.5 block text-sm font-medium text-slate-600;
+  @apply mb-2 block text-[13px] font-semibold text-ink/60;
 }
-.input {
-  @apply block w-full rounded-xl border-0 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 ring-1 ring-slate-200 transition placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none;
+
+/* Selectable pill used for members and categories in the expense sheet. */
+.chip {
+  @apply inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-ink/15 px-3.5 py-2 text-sm font-medium transition select-none hover:border-ink/40;
 }
-.btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-50;
+.chip-on {
+  @apply border-ink bg-ink text-white hover:border-ink;
 }
-.btn-ghost {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900;
+
+/* Add-expense sheet: bottom sheet on phones, centered dialog from 640px. */
+dialog.sheet {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 92dvh;
+  border-radius: 1.75rem 1.75rem 0 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  padding: 0;
+  overflow-y: auto;
 }
-.icon-btn {
-  @apply inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600;
+dialog.sheet[open] {
+  animation: sheet-up 0.32s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+dialog.sheet::backdrop {
+  background: rgb(17 17 17 / 0.5);
+  animation: fade-in 0.25s ease-out;
+}
+@media (min-width: 640px) {
+  dialog.sheet {
+    margin: auto;
+    max-width: 34rem;
+    border-radius: 1.75rem;
+  }
+  dialog.sheet[open] {
+    animation: pop-in 0.24s cubic-bezier(0.2, 0.9, 0.25, 1);
+  }
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, dialog.sheet[open], dialog.sheet::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
 }

@@ -1,15 +1,13 @@
 export interface Member {
   id: number;
-  group_id: number;
   name: string;
 }
 
 export interface Group {
-  id: number;
+  slug: string;
   name: string;
   currency: string;
-  members_count?: number;
-  members?: Member[];
+  members: Member[];
 }
 
 export const CATEGORIES = [
@@ -26,12 +24,12 @@ export type Category = (typeof CATEGORIES)[number];
 
 export interface Expense {
   id: number;
-  group_id: number;
   description: string;
   amount: number;
   category: Category;
   paid_by_member_id: number;
   paid_by?: Member;
+  participant_ids: number[];
   spent_on: string;
 }
 
@@ -40,20 +38,39 @@ export interface NewExpense {
   amount: number;
   category: Category;
   paid_by_member_id: number;
+  participant_ids: number[];
   spent_on: string;
+}
+
+export interface Payment {
+  id: number;
+  from_member_id: number;
+  to_member_id: number;
+  from?: Member;
+  to?: Member;
+  amount: number;
+  paid_on: string;
+}
+
+export interface NewPayment {
+  from_member_id: number;
+  to_member_id: number;
+  amount: number;
 }
 
 export interface MemberBalance {
   id: number;
   name: string;
   paid: number;
-  owed: number;
+  share: number;
+  sent: number;
+  received: number;
   net: number;
 }
 
 export interface Settlement {
-  from: { id: number; name: string };
-  to: { id: number; name: string };
+  from: Member;
+  to: Member;
   amount: number;
 }
 
@@ -68,3 +85,8 @@ export interface CategoryStats {
   total: number;
   categories: { category: Category; total: number; count: number }[];
 }
+
+/** One row in the activity list: an expense or a payment. */
+export type Activity =
+  | { kind: 'expense'; date: string; item: Expense }
+  | { kind: 'payment'; date: string; item: Payment };

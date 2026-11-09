@@ -1,24 +1,28 @@
+import {
+  LucideBedDouble,
+  LucideCar,
+  LucideLightbulb,
+  LucidePackage,
+  LucideShoppingBasket,
+  LucideTicket,
+  LucideUtensils,
+  type LucideIconInput,
+} from '@lucide/angular';
 import { Category } from './models';
 
-export const CATEGORY_LABELS: Record<Category, string> = {
-  food: 'Food & drinks',
-  groceries: 'Groceries',
-  transport: 'Transport',
-  accommodation: 'Accommodation',
-  entertainment: 'Entertainment',
-  utilities: 'Utilities',
-  other: 'Other',
-};
+export interface CategoryMeta {
+  label: string;
+  icon: LucideIconInput;
+  /** Fill used in the spending bar and legend. */
+  color: string;
+}
 
-export const CATEGORY_EMOJI: Record<Category, string> = {
-  food: '🍽️',
-  groceries: '🛒',
-  transport: '🚕',
-  accommodation: '🏠',
-  entertainment: '🎟️',
-  utilities: '💡',
-  other: '📦',
+export const CATEGORY_META: Record<Category, CategoryMeta> = {
+  food: { label: 'Food & drinks', icon: LucideUtensils, color: '#2337FF' },
+  accommodation: { label: 'Stay', icon: LucideBedDouble, color: '#111111' },
+  transport: { label: 'Transport', icon: LucideCar, color: '#D4FF3A' },
+  entertainment: { label: 'Fun', icon: LucideTicket, color: '#FF5A4E' },
+  groceries: { label: 'Groceries', icon: LucideShoppingBasket, color: '#9AA3FF' },
+  utilities: { label: 'Bills', icon: LucideLightbulb, color: '#FFB1AA' },
+  other: { label: 'Other', icon: LucidePackage, color: '#C9C3B6' },
 };
-
-// Shades of the single accent color (Tailwind indigo), darkest first.
-export const ACCENT_SHADES = ['#3730a3', '#4f46e5', '#6366f1', '#818cf8', '#a5b4fc', '#c7d2fe', '#e0e7ff'];

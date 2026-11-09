@@ -1,115 +1,97 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ApiService } from './api.service';
-import { Balances, CategoryStats, Expense, Group, NewExpense } from './models';
+import { Activity, Balances, CategoryStats, Expense, Group, NewExpense, NewPayment, Payment } from './models';
 
-const STORAGE_KEY = 'evenly.groupId';
-
-/** App state for the selected group, kept in signals so the UI updates automatically. */
-@Injectable({ providedIn: 'root' })
+/**
+ * State for one group page, kept in signals so the UI updates automatically.
+ * Provided by GroupPage (not app-wide), so every page visit starts fresh.
+ */
+@Injectable()
 export class GroupStore {
   private api = inject(ApiService);
+  private slug = '';
 
-  readonly groups = signal<Group[]>([]);
   readonly group = signal<Group | null>(null);
   readonly expenses = signal<Expense[]>([]);
+  readonly payments = signal<Payment[]>([]);
   readonly balances = signal<Balances | null>(null);
   readonly stats = signal<CategoryStats | null>(null);
   readonly loading = signal(true);
+  readonly notFound = signal(false);
   readonly error = signal<string | null>(null);
 
   readonly members = computed(() => this.group()?.members ?? []);
-  readonly currency = computed(() => this.group()?.currency ?? 'EUR');
+  readonly currency = computed(() => this.group()?.currency ?? 'MXN');
+  readonly total = computed(() => this.stats()?.total ?? 0);
 
-  async init() {
-    await this.run(async () => {
-      const groups = await this.api.groups();
-      this.groups.set(groups);
-      const saved = Number(readStorage());
-      const initial = groups.find((g) => g.id === saved) ?? groups[0];
-      if (initial) await this.select(initial.id);
-    });
+  /** Expenses and payments in one list, newest first. */
+  readonly activity = computed<Activity[]>(() => {
+    const rows: Activity[] = [
+      ...this.expenses().map((item) => ({ kind: 'expense' as const, date: item.spent_on, item })),
+      ...this.payments().map((item) => ({ kind: 'payment' as const, date: item.paid_on, item })),
+    ];
+    return rows.sort((a, b) => b.date.localeCompare(a.date) || b.item.id - a.item.id);
+  });
+
+  async load(slug: string) {
+    this.slug = slug;
+    this.loading.set(true);
+    this.notFound.set(false);
+    try {
+      await this.refresh();
+    } catch (err) {
+      if (err instanceof HttpErrorResponse && err.status === 404) this.notFound.set(true);
+      else this.error.set(errorMessage(err));
+    }
     this.loading.set(false);
   }
 
-  async select(id: number) {
-    writeStorage(String(id));
-    await this.run(() => this.refresh(id));
-  }
-
-  async createGroup(name: string) {
-    await this.run(async () => {
-      const group = await this.api.createGroup(name);
-      this.groups.update((gs) => [...gs, group].sort((a, b) => a.name.localeCompare(b.name)));
-      await this.select(group.id);
-    });
-  }
-
-  addMember = (name: string) => this.mutate((id) => this.api.addMember(id, name));
-  removeMember = (memberId: number) => this.mutate(() => this.api.removeMember(memberId));
-  addExpense = (e: NewExpense) => this.mutate((id) => this.api.addExpense(id, e));
-  deleteExpense = (expenseId: number) => this.mutate(() => this.api.deleteExpense(expenseId));
+  addMember = (name: string) => this.mutate(() => this.api.addMember(this.slug, name));
+  removeMember = (id: number) => this.mutate(() => this.api.removeMember(this.slug, id));
+  addExpense = (e: NewExpense) => this.mutate(() => this.api.addExpense(this.slug, e));
+  deleteExpense = (id: number) => this.mutate(() => this.api.deleteExpense(this.slug, id));
+  addPayment = (p: NewPayment) => this.mutate(() => this.api.addPayment(this.slug, p));
+  deletePayment = (id: number) => this.mutate(() => this.api.deletePayment(this.slug, id));
 
   dismissError() {
     this.error.set(null);
   }
 
-  /** Runs a change against the current group, then reloads everything. Resolves true on success. */
-  private async mutate(change: (groupId: number) => Promise<unknown>): Promise<boolean> {
-    const id = this.group()?.id;
-    if (!id) return false;
-    return this.run(async () => {
-      await change(id);
-      await this.refresh(id);
-    });
-  }
-
-  private async refresh(id: number) {
-    const [group, expenses, balances, stats] = await Promise.all([
-      this.api.group(id),
-      this.api.expenses(id),
-      this.api.balances(id),
-      this.api.categoryStats(id),
-    ]);
-    this.group.set(group);
-    this.expenses.set(expenses);
-    this.balances.set(balances);
-    this.stats.set(stats);
-  }
-
-  private async run(fn: () => Promise<void>): Promise<boolean> {
+  /** Runs a change, then reloads everything. Resolves true on success. */
+  private async mutate(change: () => Promise<unknown>): Promise<boolean> {
     this.error.set(null);
     try {
-      await fn();
+      await change();
+      await this.refresh();
       return true;
     } catch (err) {
       this.error.set(errorMessage(err));
       return false;
     }
   }
+
+  private async refresh() {
+    const [group, expenses, payments, balances, stats] = await Promise.all([
+      this.api.group(this.slug),
+      this.api.expenses(this.slug),
+      this.api.payments(this.slug),
+      this.api.balances(this.slug),
+      this.api.categoryStats(this.slug),
+    ]);
+    this.group.set(group);
+    this.expenses.set(expenses);
+    this.payments.set(payments);
+    this.balances.set(balances);
+    this.stats.set(stats);
+  }
 }
 
-function errorMessage(err: unknown): string {
+export function errorMessage(err: unknown): string {
   if (err instanceof HttpErrorResponse) {
-    if (err.status === 0) return "Can't reach the API. Is it running?";
+    if (err.status === 0) return 'Can’t reach Evenly right now. Check your connection and try again.';
     const firstFieldError = err.error?.errors && Object.values<string[]>(err.error.errors)[0]?.[0];
     return firstFieldError || err.error?.message || `Something went wrong (${err.status}).`;
   }
   return 'Something went wrong.';
-}
-
-function readStorage(): string | null {
-  try {
-    return localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function writeStorage(value: string) {
-  try {
-    localStorage.setItem(STORAGE_KEY, value);
-  } catch {
-    /* storage unavailable: just don't remember the choice */
-  }
 }
