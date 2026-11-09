@@ -56,6 +56,7 @@ export interface NewPayment {
   from_member_id: number;
   to_member_id: number;
   amount: number;
+  paid_on?: string;
 }
 
 export interface MemberBalance {

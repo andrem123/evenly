@@ -4,7 +4,7 @@ A small app for splitting group expenses. Create a group, share its private link
 
 - **API:** Laravel 13 (PHP 8.5) REST API, served by FrankenPHP
 - **Database:** MySQL 8.4
-- **Web:** Angular 22 (standalone components, signals, router), Tailwind CSS 4, Lucide icons, Archivo + Inter fonts, served by nginx
+- **Web:** Angular 22 (standalone components, signals, router), Tailwind CSS 4, Motion (spring animations, off when the OS asks for reduced motion), Lucide icons, Archivo + Inter fonts, served by nginx
 - **Infra:** Docker + docker-compose locally; separate Dockerfiles per service, ready for Railway
 
 ## Run it locally

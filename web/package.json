@@ -20,6 +20,7 @@
     "@fontsource-variable/archivo": "^5.3.0",
     "@fontsource-variable/inter": "^5.3.0",
     "@lucide/angular": "^1.70.0",
+    "motion": "^14.10.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

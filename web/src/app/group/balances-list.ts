@@ -1,12 +1,13 @@
 import { Component, inject } from '@angular/core';
 import { GroupStore } from '../core/group.store';
 import { MoneyPipe } from '../core/money';
+import { RollingNumber } from '../shared/rolling-number';
 
 /** Per member: what they paid, their share, and the result in plain words. */
 @Component({
   selector: 'app-balances-list',
   host: { class: 'block' },
-  imports: [MoneyPipe],
+  imports: [MoneyPipe, RollingNumber],
   template: `
     @let cur = store.currency();
     <ul class="divide-y divide-ink/10">
@@ -21,9 +22,9 @@ import { MoneyPipe } from '../core/money';
             </p>
           </div>
           @if (m.net > 0.004) {
-            <span class="rounded-full bg-lime px-4 py-2 text-[15px] font-semibold tabular-nums">gets back {{ m.net | money: cur }}</span>
+            <span class="rounded-full bg-lime px-4 py-2 text-[15px] font-semibold tabular-nums">gets back <app-rolling-number [value]="m.net" [currency]="cur" [smallCents]="false" /></span>
           } @else if (m.net < -0.004) {
-            <span class="rounded-full bg-coral px-4 py-2 text-[15px] font-semibold text-ink tabular-nums">owes {{ -m.net | money: cur }}</span>
+            <span class="rounded-full bg-coral px-4 py-2 text-[15px] font-semibold text-ink tabular-nums">owes <app-rolling-number [value]="-m.net" [currency]="cur" [smallCents]="false" /></span>
           } @else {
             <span class="rounded-full border border-ink/15 px-4 py-2 text-[15px] font-medium text-ink/60">all square</span>
           }

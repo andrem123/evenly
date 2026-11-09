@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild, viewChildren } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideLink2, LucidePlus, LucideX } from '@lucide/angular';
 import { GroupStore } from '../core/group.store';
@@ -10,7 +10,8 @@ import { ExpenseDialog } from '../group/expense-dialog';
 import { MembersList } from '../group/members-list';
 import { SettleUp } from '../group/settle-up';
 import { CopyLinkButton } from '../shared/copy-link-button';
-import { CountUp } from '../shared/count-up';
+import { SPRING, play } from '../core/motion';
+import { RollingNumber } from '../shared/rolling-number';
 import { Wordmark } from '../shared/wordmark';
 
 type Tab = 'expenses' | 'balances' | 'members';
@@ -19,8 +20,9 @@ type Tab = 'expenses' | 'balances' | 'members';
 @Component({
   selector: 'app-group-page',
   providers: [GroupStore],
+  host: { '(window:resize)': 'placeUnderline()' },
   imports: [
-    RouterLink, Wordmark, CopyLinkButton, CountUp, SettleUp, CategoryBar,
+    RouterLink, Wordmark, CopyLinkButton, RollingNumber, SettleUp, CategoryBar,
     ActivityList, BalancesList, MembersList, ExpenseDialog, LucidePlus, LucideX, LucideLink2,
   ],
   template: `
@@ -66,7 +68,7 @@ type Tab = 'expenses' | 'balances' | 'members';
           <h1 class="display relative max-w-[75%] text-[1.75rem] sm:text-4xl">{{ group.name }}</h1>
           <p class="relative mt-10 text-[13px] font-semibold tracking-wide text-white/70 uppercase sm:mt-14">Total spent</p>
           <p class="display relative mt-2 text-[clamp(2.75rem,12.5vw,6.25rem)] leading-[0.85] [font-stretch:112%]">
-            <app-count-up [value]="store.total()" [currency]="group.currency" />
+            <app-rolling-number [value]="store.total()" [currency]="group.currency" />
           </p>
           <div class="relative mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-white/20 pt-5">
             <p class="text-[15px] text-white/80">
@@ -83,18 +85,19 @@ type Tab = 'expenses' | 'balances' | 'members';
 
         <!-- Tabs -->
         <section class="mt-16">
-          <div class="flex gap-7 border-b border-ink/10" role="tablist">
+          <div class="relative flex gap-7 border-b border-ink/10" role="tablist">
             @for (t of tabs; track t.id) {
               <button
-                type="button" role="tab"
-                class="-mb-px border-b-2 pb-3 text-[15px] font-semibold transition"
-                [class]="tab() === t.id ? 'border-ink text-ink' : 'border-transparent text-ink/45 hover:text-ink'"
+                #tabButton type="button" role="tab"
+                class="pb-3.5 text-[15px] font-semibold transition-colors"
+                [class]="tab() === t.id ? 'text-ink' : 'text-ink/45 hover:text-ink'"
                 [attr.aria-selected]="tab() === t.id"
                 (click)="tab.set(t.id)"
               >
                 {{ t.label }} <span class="ml-0.5 text-xs font-medium text-ink/40 tabular-nums">{{ count(t.id) }}</span>
               </button>
             }
+            <span #underline class="absolute bottom-[-1px] left-0 h-0.5 w-0 rounded-full bg-ink" aria-hidden="true"></span>
           </div>
 
           <div class="pt-2" role="tabpanel">
@@ -134,11 +137,36 @@ export class GroupPage {
     return formatMoney(n ? Math.round(this.store.total() / n) : 0, this.store.currency());
   });
 
+  private tabButtons = viewChildren<ElementRef<HTMLButtonElement>>('tabButton');
+  private underline = viewChild<ElementRef<HTMLElement>>('underline');
+  private underlinePlaced = false;
+
   constructor() {
+    // Slide the tab underline to the active tab (re-measured when the counts change).
+    afterRenderEffect(() => {
+      this.tab();
+      this.store.activity();
+      this.store.members();
+      this.tabButtons();
+      untracked(() => this.placeUnderline(true));
+    });
+
     effect(() => {
       const slug = this.slug();
       untracked(() => this.store.load(slug));
     });
+  }
+
+  protected placeUnderline(animate = false) {
+    const line = this.underline()?.nativeElement;
+    const button = this.tabButtons()[this.tabs.findIndex((t) => t.id === this.tab())]?.nativeElement;
+    if (!line || !button) {
+      this.underlinePlaced = false;
+      return;
+    }
+    const target = { x: button.offsetLeft, width: button.offsetWidth };
+    play(line, target, animate && this.underlinePlaced ? SPRING.snappy : { duration: 0 });
+    this.underlinePlaced = true;
   }
 
   protected count(tab: Tab): number {

@@ -20,6 +20,8 @@ export class GroupStore {
   readonly loading = signal(true);
   readonly notFound = signal(false);
   readonly error = signal<string | null>(null);
+  /** The row added most recently (e.g. "expense42"), so the list can slide it in and highlight it. */
+  readonly freshRow = signal<{ key: string; at: number } | null>(null);
 
   readonly members = computed(() => this.group()?.members ?? []);
   readonly currency = computed(() => this.group()?.currency ?? 'MXN');
@@ -49,25 +51,37 @@ export class GroupStore {
 
   addMember = (name: string) => this.mutate(() => this.api.addMember(this.slug, name));
   removeMember = (id: number) => this.mutate(() => this.api.removeMember(this.slug, id));
-  addExpense = (e: NewExpense) => this.mutate(() => this.api.addExpense(this.slug, e));
   deleteExpense = (id: number) => this.mutate(() => this.api.deleteExpense(this.slug, id));
-  addPayment = (p: NewPayment) => this.mutate(() => this.api.addPayment(this.slug, p));
   deletePayment = (id: number) => this.mutate(() => this.api.deletePayment(this.slug, id));
+
+  async addExpense(e: NewExpense) {
+    const result = await this.mutate(() => this.api.addExpense(this.slug, e));
+    if (result) this.freshRow.set({ key: 'expense' + result.value.id, at: Date.now() });
+    return result;
+  }
+
+  /** `waitFor` lets the UI finish an exit animation before the lists re-render. */
+  async addPayment(p: NewPayment, waitFor?: Promise<unknown>) {
+    const result = await this.mutate(() => this.api.addPayment(this.slug, p), waitFor);
+    if (result) this.freshRow.set({ key: 'payment' + result.value.id, at: Date.now() });
+    return result;
+  }
 
   dismissError() {
     this.error.set(null);
   }
 
-  /** Runs a change, then reloads everything. Resolves true on success. */
-  private async mutate(change: () => Promise<unknown>): Promise<boolean> {
+  /** Runs a change, then reloads everything. Resolves to `{ value }` on success, `null` on failure. */
+  private async mutate<T>(change: () => Promise<T>, waitFor?: Promise<unknown>): Promise<{ value: T } | null> {
     this.error.set(null);
     try {
-      await change();
+      const value = await change();
+      await waitFor;
       await this.refresh();
-      return true;
+      return { value };
     } catch (err) {
       this.error.set(errorMessage(err));
-      return false;
+      return null;
     }
   }
 

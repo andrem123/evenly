@@ -5,13 +5,16 @@ import { CATEGORY_META } from '../core/categories';
 import { GroupStore } from '../core/group.store';
 import { CATEGORIES, Category } from '../core/models';
 import { formatMoney } from '../core/money';
+import { SPRING, play } from '../core/motion';
 
 /** "Add expense" sheet: a native <dialog>, bottom sheet on phones and centered on larger screens. */
 @Component({
   selector: 'app-expense-dialog',
   imports: [FormsModule, LucideDynamicIcon, LucideX],
   template: `
-    <dialog #dialog class="sheet" aria-labelledby="expense-title" (click)="onBackdrop($event)" (close)="reset()">
+    <dialog #dialog class="sheet" aria-labelledby="expense-title" (cancel)="$event.preventDefault(); close()">
+      <div #backdrop class="absolute inset-0 bg-ink/50" (click)="close()"></div>
+      <div #panel class="absolute inset-x-0 bottom-0 max-h-[92dvh] overflow-y-auto rounded-t-[1.75rem] bg-paper text-ink sm:inset-0 sm:m-auto sm:h-fit sm:max-w-[34rem] sm:rounded-[1.75rem]">
       <form class="px-6 pt-4 sm:px-8 sm:pt-7" (ngSubmit)="submit()" #f="ngForm">
         <div class="mx-auto mb-4 h-1.5 w-10 rounded-full bg-ink/15 sm:hidden"></div>
         <div class="mb-6 flex items-center justify-between">
@@ -93,12 +96,16 @@ import { formatMoney } from '../core/money';
         </button>
         </div>
       </form>
+      </div>
     </dialog>
   `,
 })
 export class ExpenseDialog {
   protected store = inject(GroupStore);
   private dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private backdrop = viewChild.required<ElementRef<HTMLElement>>('backdrop');
+  private panel = viewChild.required<ElementRef<HTMLElement>>('panel');
+  private closing = false;
   /** Fires after an expense is saved. */
   readonly saved = output<void>();
 
@@ -125,10 +132,27 @@ export class ExpenseDialog {
     this.paidBy.set(members[0]?.id ?? null);
     this.split.set(new Set(members.map((m) => m.id)));
     this.dialog().nativeElement.showModal();
+
+    const panel = this.panel().nativeElement;
+    play(this.backdrop().nativeElement, { opacity: [0, 1] }, { duration: 0.2 });
+    if (isPhone()) play(panel, { y: ['100%', '0%'] }, SPRING.sheet);
+    else play(panel, { opacity: [0, 1], scale: [0.95, 1], y: [24, 0] }, { ...SPRING.bouncy, opacity: { duration: 0.15 } });
   }
 
-  close() {
-    this.dialog().nativeElement.close();
+  async close() {
+    const dialog = this.dialog().nativeElement;
+    if (!dialog.open || this.closing) return;
+    this.closing = true;
+    const panel = this.panel().nativeElement;
+    await Promise.all([
+      play(this.backdrop().nativeElement, { opacity: 0 }, { duration: 0.2 }),
+      isPhone()
+        ? play(panel, { y: '100%' }, { duration: 0.24, ease: [0.4, 0, 1, 1] })
+        : play(panel, { opacity: 0, scale: 0.97, y: 12 }, { duration: 0.16, ease: 'easeIn' }),
+    ]);
+    dialog.close();
+    this.closing = false;
+    this.reset();
   }
 
   protected toggle(id: number) {
@@ -140,11 +164,6 @@ export class ExpenseDialog {
 
   protected toggleEveryone() {
     this.split.set(this.everyoneSelected() ? new Set() : new Set(this.store.members().map((m) => m.id)));
-  }
-
-  /** Clicking the dimmed backdrop (the dialog element itself, outside the form) closes it. */
-  protected onBackdrop(event: MouseEvent) {
-    if (event.target === this.dialog().nativeElement) this.close();
   }
 
   protected reset() {
@@ -170,10 +189,14 @@ export class ExpenseDialog {
     });
     this.saving.set(false);
     if (ok) {
-      this.close();
       this.saved.emit();
+      await this.close();
     }
   }
+}
+
+function isPhone(): boolean {
+  return !matchMedia('(min-width: 640px)').matches;
 }
 
 function today(): string {
