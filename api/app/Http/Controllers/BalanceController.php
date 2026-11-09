@@ -19,7 +19,9 @@ class BalanceController extends Controller
                 'id' => $m['id'],
                 'name' => $m['name'],
                 'paid' => Money::fromCents($m['paid']),
-                'owed' => Money::fromCents($m['owed']),
+                'share' => Money::fromCents($m['share']),
+                'sent' => Money::fromCents($m['sent']),
+                'received' => Money::fromCents($m['received']),
                 'net' => Money::fromCents($m['net']),
             ], $result['members']),
             'settlements' => array_map(fn ($s) => [

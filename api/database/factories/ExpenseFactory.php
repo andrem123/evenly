@@ -15,6 +15,16 @@ class ExpenseFactory extends Factory
      *
      * @return array<string, mixed>
      */
+    /** By default an expense is split between everyone in its group. */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (\App\Models\Expense $expense) {
+            if ($expense->participants()->doesntExist()) {
+                $expense->participants()->sync($expense->group->members()->pluck('id'));
+            }
+        });
+    }
+
     public function definition(): array
     {
         return [

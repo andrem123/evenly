@@ -7,45 +7,58 @@ use App\Models\Group;
 /**
  * Works out who owes what in a group.
  *
- * Every expense is split equally between all members of the group. All math
- * is done in integer cents; any leftover cents from an uneven split go one
- * each to the members with the lowest ids, so totals always add up exactly.
+ * Each expense is split equally between the members it was recorded for (its
+ * participants), so adding a member later never changes past expenses. All math
+ * is in integer cents; leftover cents from an uneven split go one each to the
+ * participants with the lowest ids, so shares always add up exactly.
+ *
+ * Payments between members count too: the sender's balance goes up, the
+ * receiver's goes down, so both move toward zero.
  */
 class BalanceCalculator
 {
     /**
-     * @return array{members: list<array{id:int,name:string,paid:int,owed:int,net:int}>, settlements: list<array{from:int,to:int,amount:int}>}
+     * @return array{members: list<array{id:int,name:string,paid:int,share:int,sent:int,received:int,net:int}>, settlements: list<array{from:int,to:int,amount:int}>}
      */
     public function forGroup(Group $group): array
     {
         $members = $group->members()->get(['id', 'name']);
-        $expenses = $group->expenses()->get(['paid_by_member_id', 'amount_cents']);
+        $expenses = $group->expenses()->with('participants:id')->get(['id', 'paid_by_member_id', 'amount_cents']);
+        $payments = $group->payments()->get(['from_member_id', 'to_member_id', 'amount_cents']);
 
-        $paid = $owed = array_fill_keys($members->pluck('id')->all(), 0);
-        $ids = array_keys($paid);
-        $count = count($ids);
+        $zero = array_fill_keys($members->pluck('id')->all(), 0);
+        $paid = $share = $sent = $received = $zero;
 
         foreach ($expenses as $expense) {
             $paid[$expense->paid_by_member_id] += $expense->amount_cents;
 
+            $ids = $expense->participants->pluck('id')->sort()->values()->all();
+            $count = count($ids);
             if ($count === 0) {
                 continue;
             }
 
-            $share = intdiv($expense->amount_cents, $count);
+            $base = intdiv($expense->amount_cents, $count);
             $remainder = $expense->amount_cents % $count;
 
             foreach ($ids as $i => $id) {
-                $owed[$id] += $share + ($i < $remainder ? 1 : 0);
+                $share[$id] += $base + ($i < $remainder ? 1 : 0);
             }
+        }
+
+        foreach ($payments as $payment) {
+            $sent[$payment->from_member_id] += $payment->amount_cents;
+            $received[$payment->to_member_id] += $payment->amount_cents;
         }
 
         $rows = $members->map(fn ($m) => [
             'id' => $m->id,
             'name' => $m->name,
             'paid' => $paid[$m->id],
-            'owed' => $owed[$m->id],
-            'net' => $paid[$m->id] - $owed[$m->id],
+            'share' => $share[$m->id],
+            'sent' => $sent[$m->id],
+            'received' => $received[$m->id],
+            'net' => $paid[$m->id] - $share[$m->id] + $sent[$m->id] - $received[$m->id],
         ])->values()->all();
 
         return [

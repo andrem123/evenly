@@ -7,36 +7,52 @@ use App\Http\Resources\ExpenseResource;
 use App\Models\Expense;
 use App\Models\Group;
 use App\Support\Money;
+use Illuminate\Support\Facades\DB;
 
 class ExpenseController extends Controller
 {
+    private const RELATIONS = ['paidBy', 'participants:id'];
+
     public function index(Group $group)
     {
         return ExpenseResource::collection(
-            $group->expenses()->with('paidBy')->latest('spent_on')->latest('id')->get()
+            $group->expenses()->with(self::RELATIONS)->latest('spent_on')->latest('id')->get()
         );
     }
 
     public function store(ExpenseRequest $request, Group $group)
     {
-        $expense = $group->expenses()->create($this->attributes($request));
+        $expense = DB::transaction(function () use ($request, $group) {
+            $expense = $group->expenses()->create($this->attributes($request));
+            // Freeze who this expense is split between (default: everyone in the group right now).
+            $expense->participants()->sync(
+                $request->validated('participant_ids') ?? $group->members()->pluck('id')->all()
+            );
 
-        return (new ExpenseResource($expense->load('paidBy')))->response()->setStatusCode(201);
+            return $expense;
+        });
+
+        return (new ExpenseResource($expense->load(self::RELATIONS)))->response()->setStatusCode(201);
     }
 
-    public function show(Expense $expense)
+    public function show(Group $group, Expense $expense)
     {
-        return new ExpenseResource($expense->load('paidBy'));
+        return new ExpenseResource($expense->load(self::RELATIONS));
     }
 
-    public function update(ExpenseRequest $request, Expense $expense)
+    public function update(ExpenseRequest $request, Group $group, Expense $expense)
     {
-        $expense->update($this->attributes($request));
+        DB::transaction(function () use ($request, $expense) {
+            $expense->update($this->attributes($request));
+            if ($request->has('participant_ids')) {
+                $expense->participants()->sync($request->validated('participant_ids'));
+            }
+        });
 
-        return new ExpenseResource($expense->load('paidBy'));
+        return new ExpenseResource($expense->load(self::RELATIONS));
     }
 
-    public function destroy(Expense $expense)
+    public function destroy(Group $group, Expense $expense)
     {
         $expense->delete();
 
@@ -45,7 +61,7 @@ class ExpenseController extends Controller
 
     private function attributes(ExpenseRequest $request): array
     {
-        $data = $request->validated();
+        $data = collect($request->validated())->except('participant_ids')->all();
 
         if (array_key_exists('amount', $data)) {
             $data['amount_cents'] = Money::toCents($data['amount']);

@@ -23,12 +23,12 @@ class MemberController extends Controller
         return (new MemberResource($member))->response()->setStatusCode(201);
     }
 
-    public function show(Member $member)
+    public function show(Group $group, Member $member)
     {
         return new MemberResource($member);
     }
 
-    public function update(Request $request, Member $member)
+    public function update(Request $request, Group $group, Member $member)
     {
         $member->update($request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -37,11 +37,11 @@ class MemberController extends Controller
         return new MemberResource($member);
     }
 
-    public function destroy(Member $member)
+    public function destroy(Group $group, Member $member)
     {
-        if ($member->expensesPaid()->exists()) {
+        if ($member->isInvolved()) {
             return response()->json([
-                'message' => "{$member->name} has paid for expenses. Delete or reassign those first.",
+                'message' => "{$member->name} is part of some expenses or payments, so they can’t be removed.",
             ], 409);
         }
 

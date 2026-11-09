@@ -19,7 +19,7 @@ class GroupFactory extends Factory
     {
         return [
             'name' => fake()->words(2, true),
-            'currency' => 'EUR',
+            'currency' => 'MXN',
         ];
     }
 }
