@@ -6,11 +6,12 @@ import { GroupStore } from '../core/group.store';
 import { CATEGORIES, Category } from '../core/models';
 import { formatMoney } from '../core/money';
 import { SPRING, play } from '../core/motion';
+import { AmountInput } from './amount-input';
 
 /** "Add expense" sheet: a native <dialog>, bottom sheet on phones and centered on larger screens. */
 @Component({
   selector: 'app-expense-dialog',
-  imports: [FormsModule, LucideDynamicIcon, LucideX],
+  imports: [FormsModule, AmountInput, LucideDynamicIcon, LucideX],
   template: `
     <dialog #dialog class="sheet" aria-labelledby="expense-title" (cancel)="$event.preventDefault(); close()">
       <div #backdrop class="absolute inset-0 bg-ink/50" (click)="close()"></div>
@@ -27,15 +28,7 @@ import { SPRING, play } from '../core/motion';
         <div class="space-y-6">
           <div>
             <label class="label" for="exp-amount">Amount</label>
-            <div class="flex items-baseline gap-2 border-b-2 border-ink pb-2 focus-within:border-cobalt">
-              <span class="display text-4xl text-ink/30">{{ symbol() }}</span>
-              <input
-                id="exp-amount" name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="0"
-                class="display w-full bg-transparent text-5xl outline-none placeholder:text-ink/20 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-                [ngModel]="amount()" (ngModelChange)="amount.set($event)"
-              />
-              <span class="text-sm font-semibold text-ink/40">{{ store.currency() }}</span>
-            </div>
+            <app-amount-input inputId="exp-amount" [currency]="store.currency()" [(value)]="amount" />
           </div>
 
           <div>
@@ -91,7 +84,7 @@ import { SPRING, play } from '../core/motion';
         </div>
 
         <div class="sticky bottom-0 -mx-6 mt-6 bg-paper px-6 pt-3 pb-6 sm:-mx-8 sm:px-8 sm:pb-8">
-        <button class="btn btn-cobalt w-full py-4 text-base" [disabled]="f.invalid || !split().size || !paidBy() || saving()">
+        <button class="btn btn-cobalt w-full py-4 text-base" [disabled]="f.invalid || !((amount() ?? 0) > 0) || !split().size || !paidBy() || saving()">
           {{ saving() ? 'Saving…' : 'Add expense' }}
         </button>
         </div>
@@ -120,7 +113,6 @@ export class ExpenseDialog {
   protected category = signal<Category>('food');
   protected split = signal(new Set<number>());
 
-  protected symbol = computed(() => formatMoney(0, this.store.currency()).replace(/[\d.,\s]/g, ''));
   protected everyoneSelected = computed(() => this.split().size === this.store.members().length);
   protected eachShare = computed(() => {
     const amount = Number(this.amount());

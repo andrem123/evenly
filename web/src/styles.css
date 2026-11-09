@@ -111,23 +111,40 @@ dialog.sheet::backdrop {
   background: transparent;
 }
 
-/* Rolling digits (app-rolling-number). */
+/* Rolling digits (app-rolling-text). Kerning is off so the cells line up exactly with
+   plain text in the same font (the amount input overlays them). */
+.roll-track {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  font-kerning: none;
+}
 .roll-cell {
   display: inline-block;
   position: relative;
+}
+.roll-cell.leaving {
+  position: absolute;
+  top: 0;
 }
 .roll-glyph {
   display: inline-block;
   will-change: transform, filter, opacity;
 }
-.roll-small {
-  font-size: 0.45em;
-  letter-spacing: normal;
-}
 .roll-cell > .roll-glyph.leaving {
   position: absolute;
   left: 0;
   top: 0;
+}
+/* The real input on top of the amount display: same metrics as the rolling cells. */
+.amount-field {
+  font-kerning: none;
+  padding: 0;
+  border: 0;
+}
+.roll-small {
+  font-size: 0.45em;
+  letter-spacing: normal;
 }
 
 @media (prefers-reduced-motion: reduce) {
