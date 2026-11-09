@@ -18,7 +18,12 @@ class ExpenseFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'group_id' => \App\Models\Group::factory(),
+            'paid_by_member_id' => \App\Models\Member::factory(),
+            'description' => fake()->sentence(3),
+            'amount_cents' => fake()->numberBetween(500, 20000),
+            'category' => fake()->randomElement(\App\Enums\Category::cases()),
+            'spent_on' => fake()->dateTimeBetween('-1 month')->format('Y-m-d'),
         ];
     }
 }

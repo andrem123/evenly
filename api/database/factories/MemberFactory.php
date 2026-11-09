@@ -18,7 +18,8 @@ class MemberFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'group_id' => \App\Models\Group::factory(),
+            'name' => fake()->firstName(),
         ];
     }
 }
