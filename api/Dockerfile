@@ -26,6 +26,7 @@ COPY docker/entrypoint.sh /usr/local/bin/entrypoint
 RUN chmod +x /usr/local/bin/entrypoint \
     && mkdir -p storage/framework/cache storage/framework/views storage/logs bootstrap/cache
 EXPOSE 8000
+HEALTHCHECK --interval=10s --timeout=3s --start-period=30s CMD curl -fs "http://localhost:${PORT:-8000}/api/health" || exit 1
 ENTRYPOINT ["entrypoint"]
 
 # Used by docker-compose locally: same image plus dev dependencies so `php artisan test` works.
