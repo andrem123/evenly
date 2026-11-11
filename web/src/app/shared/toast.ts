@@ -34,7 +34,7 @@ export class ToastService {
   }
 }
 
-/** Black pill at the bottom of the screen. Placed once in the app root. */
+/** Placed once in the app root. */
 @Component({
   selector: 'app-toast-host',
   imports: [LucideCheck],

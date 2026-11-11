@@ -6,7 +6,6 @@ import { ApiService } from '../core/api.service';
 import { errorMessage } from '../core/group.store';
 import { Wordmark } from '../shared/wordmark';
 
-/** Home: create a group (name + people) and land on its private link. */
 @Component({
   selector: 'app-home-page',
   imports: [FormsModule, RouterLink, Wordmark, LucidePlus, LucideX, LucideArrowRight],

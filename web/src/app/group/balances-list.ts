@@ -3,7 +3,6 @@ import { GroupStore } from '../core/group.store';
 import { MoneyPipe } from '../core/money';
 import { RollingNumber } from '../shared/rolling-number';
 
-/** Per member: what they paid, their share, and the result in plain words. */
 @Component({
   selector: 'app-balances-list',
   host: { class: 'block' },

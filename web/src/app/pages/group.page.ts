@@ -16,7 +16,7 @@ import { Wordmark } from '../shared/wordmark';
 
 type Tab = 'expenses' | 'balances' | 'members';
 
-/** /g/:slug — everything about one group. Anyone with the link can view and edit. */
+/** Anyone with the link can view and edit the group: there are no accounts. */
 @Component({
   selector: 'app-group-page',
   providers: [GroupStore],

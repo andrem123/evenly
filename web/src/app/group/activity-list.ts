@@ -8,7 +8,6 @@ import { MoneyPipe } from '../core/money';
 import { SPRING, play } from '../core/motion';
 import { ToastService } from '../shared/toast';
 
-/** Expenses and recorded payments, newest first. */
 @Component({
   selector: 'app-activity-list',
   host: { class: 'block' },

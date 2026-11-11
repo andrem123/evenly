@@ -8,7 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Money paid directly from one member to another to settle up.
         Schema::create('payments', function (Blueprint $table) {
             $table->id();
             $table->foreignId('group_id')->constrained()->cascadeOnDelete();

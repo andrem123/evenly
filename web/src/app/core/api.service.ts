@@ -4,7 +4,6 @@ import { firstValueFrom } from 'rxjs';
 import { API_URL } from './config';
 import { Balances, CategoryStats, Expense, Group, Member, NewExpense, NewPayment, Payment } from './models';
 
-/** Thin typed wrapper around the Evenly REST API. Groups are addressed by their private slug. */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private http = inject(HttpClient);

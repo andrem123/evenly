@@ -4,7 +4,6 @@ import { CATEGORY_META } from '../core/categories';
 import { GroupStore } from '../core/group.store';
 import { MoneyPipe } from '../core/money';
 
-/** Spending by category as one stacked horizontal bar plus a legend. */
 @Component({
   selector: 'app-category-bar',
   host: { class: 'block' },

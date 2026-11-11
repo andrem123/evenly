@@ -27,7 +27,6 @@ export class GroupStore {
   readonly currency = computed(() => this.group()?.currency ?? 'MXN');
   readonly total = computed(() => this.stats()?.total ?? 0);
 
-  /** Expenses and payments in one list, newest first. */
   readonly activity = computed<Activity[]>(() => {
     const rows: Activity[] = [
       ...this.expenses().map((item) => ({ kind: 'expense' as const, date: item.spent_on, item })),

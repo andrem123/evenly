@@ -8,7 +8,6 @@ use App\Models\Group;
 use App\Models\Payment;
 use App\Support\Money;
 
-/** Payments record money one member sent another to settle up. */
 class PaymentController extends Controller
 {
     public function index(Group $group)

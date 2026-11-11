@@ -9,7 +9,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Who each expense is split between.
         Schema::create('expense_member', function (Blueprint $table) {
             $table->foreignId('expense_id')->constrained()->cascadeOnDelete();
             $table->foreignId('member_id')->constrained()->restrictOnDelete();

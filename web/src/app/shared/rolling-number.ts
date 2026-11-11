@@ -14,7 +14,6 @@ import { RollingText } from './rolling-text';
 export class RollingNumber {
   readonly value = input.required<number>();
   readonly currency = input.required<string>();
-  /** Draw cents smaller (for giant numbers). */
   readonly smallCents = input(true);
 
   protected text = computed(() => formatMoney(this.value(), this.currency()));

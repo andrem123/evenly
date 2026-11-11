@@ -8,7 +8,6 @@ import { formatMoney } from '../core/money';
 import { SPRING, play } from '../core/motion';
 import { AmountInput } from './amount-input';
 
-/** "Add expense" sheet: a native <dialog>, bottom sheet on phones and centered on larger screens. */
 @Component({
   selector: 'app-expense-dialog',
   imports: [FormsModule, AmountInput, LucideDynamicIcon, LucideX],
@@ -99,7 +98,6 @@ export class ExpenseDialog {
   private backdrop = viewChild.required<ElementRef<HTMLElement>>('backdrop');
   private panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   private closing = false;
-  /** Fires after an expense is saved. */
   readonly saved = output<void>();
 
   protected categories = CATEGORIES;

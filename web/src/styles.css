@@ -42,7 +42,6 @@ body {
   }
 }
 
-/* Headings and big numbers: expanded, heavy, tight. */
 .display {
   font-family: var(--font-display);
   font-stretch: 125%;
@@ -52,7 +51,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Pill buttons. */
 .btn {
   @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold whitespace-nowrap transition duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40;
 }

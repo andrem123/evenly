@@ -87,7 +87,6 @@ export interface CategoryStats {
   categories: { category: Category; total: number; count: number }[];
 }
 
-/** One row in the activity list: an expense or a payment. */
 export type Activity =
   | { kind: 'expense'; date: string; item: Expense }
   | { kind: 'payment'; date: string; item: Payment };

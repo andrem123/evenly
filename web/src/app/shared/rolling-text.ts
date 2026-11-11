@@ -24,9 +24,7 @@ import { SPRING, play, reducedMotion } from '../core/motion';
 export class RollingText {
   readonly text = input.required<string>();
   readonly align = input<'left' | 'right'>('right');
-  /** Draw everything after the decimal point smaller. */
   readonly smallCents = input(false);
-  /** Roll the characters in on the first render too. */
   readonly animateFirst = input(true);
 
   private track = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -59,7 +57,6 @@ export class RollingText {
       play(cell, { y: '-0.5em', opacity: 0, filter: 'blur(5px)' }, { duration: 0.2, ease: 'easeIn' }).then(() => cell.remove());
     });
 
-    // Build the new order, reusing cells by key.
     const centsFrom = this.smallCents() ? text.indexOf('.') : -1;
     items.forEach((item, index) => {
       let cell = this.cells.get(item.key);
@@ -86,7 +83,6 @@ export class RollingText {
     });
   }
 
-  /** Swap the character shown in a cell: old glyph rolls up and out, new one springs in from below. */
   private setGlyph(cell: HTMLElement, ch: string, animate: boolean, delay: number) {
     const old = cell.querySelector<HTMLElement>('.roll-glyph:not(.leaving)');
     const glyph = document.createElement('span');

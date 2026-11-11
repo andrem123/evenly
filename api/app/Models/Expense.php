@@ -34,7 +34,6 @@ class Expense extends Model
         return $this->belongsTo(Member::class, 'paid_by_member_id');
     }
 
-    /** The members this expense is split between. */
     public function participants(): BelongsToMany
     {
         return $this->belongsToMany(Member::class)->orderBy('members.id');

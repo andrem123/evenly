@@ -44,7 +44,6 @@ import { RollingText } from '../shared/rolling-text';
 export class AmountInput {
   readonly currency = input.required<string>();
   readonly inputId = input('amount');
-  /** The parsed amount, or null when empty. Two-way bindable: [(value)]. */
   readonly value = model<number | null>(null);
 
   /** What the field shows, without the symbol: "1,250.5". */

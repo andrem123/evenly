@@ -1,7 +1,6 @@
 import { Directive, ElementRef, afterNextRender, inject, input } from '@angular/core';
 import { SPRING, play } from '../core/motion';
 
-/** Pops the element in with a small spring bounce when it appears (if enabled). */
 @Directive({ selector: '[appPopIn]' })
 export class PopIn {
   readonly enabled = input(true, { alias: 'appPopIn' });

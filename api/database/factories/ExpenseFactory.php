@@ -11,8 +11,6 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 class ExpenseFactory extends Factory
 {
     /**
-     * Define the model's default state.
-     *
      * @return array<string, mixed>
      */
     /** By default an expense is split between everyone in its group. */

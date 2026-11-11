@@ -7,7 +7,6 @@ import { PopIn } from '../shared/pop-in';
 import { RollingNumber } from '../shared/rolling-number';
 import { ToastService } from '../shared/toast';
 
-/** The main answer of the app: who pays whom to get everyone even. */
 @Component({
   selector: 'app-settle-up',
   host: { class: 'block' },
@@ -72,7 +71,6 @@ export class SettleUp {
     this.paying.set(this.key(s));
     const isLast = (this.store.balances()?.settlements.length ?? 0) === 1;
 
-    // Fade + blur the row out and collapse its height while the payment saves.
     const style = getComputedStyle(row);
     row.style.overflow = 'hidden';
     const exit = play(
@@ -95,7 +93,6 @@ export class SettleUp {
     this.paying.set(null);
 
     if (!result) {
-      // Saving failed: bring the row back.
       exit.stop();
       row.removeAttribute('style');
       return;

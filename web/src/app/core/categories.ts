@@ -13,7 +13,6 @@ import { Category } from './models';
 export interface CategoryMeta {
   label: string;
   icon: LucideIconInput;
-  /** Fill used in the spending bar and legend. */
   color: string;
 }
 

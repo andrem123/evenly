@@ -1,7 +1,6 @@
 import { Component, input, signal } from '@angular/core';
 import { LucideCheck, LucideLink } from '@lucide/angular';
 
-/** Copies the current page URL (the group's private link). */
 @Component({
   selector: 'app-copy-link-button',
   imports: [LucideLink, LucideCheck],
