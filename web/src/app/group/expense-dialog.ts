@@ -117,6 +117,10 @@ export class ExpenseDialog {
     return amount > 0 && this.split().size ? formatMoney(amount / this.split().size, this.store.currency()) : '';
   });
 
+  isOpen() {
+    return this.dialog().nativeElement.open;
+  }
+
   open() {
     const members = this.store.members();
     this.paidBy.set(members[0]?.id ?? null);

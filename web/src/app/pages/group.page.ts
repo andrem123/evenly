@@ -12,6 +12,7 @@ import { SettleUp } from '../group/settle-up';
 import { CopyLinkButton } from '../shared/copy-link-button';
 import { SPRING, play } from '../core/motion';
 import { RollingNumber } from '../shared/rolling-number';
+import { ToastService } from '../shared/toast';
 import { Wordmark } from '../shared/wordmark';
 
 type Tab = 'expenses' | 'balances' | 'members';
@@ -20,7 +21,11 @@ type Tab = 'expenses' | 'balances' | 'members';
 @Component({
   selector: 'app-group-page',
   providers: [GroupStore],
-  host: { '(window:resize)': 'placeUnderline()' },
+  host: {
+    '(window:resize)': 'placeUnderline()',
+    '(window:focus)': 'revalidate()',
+    '(document:visibilitychange)': 'revalidate()',
+  },
   imports: [
     RouterLink, Wordmark, CopyLinkButton, RollingNumber, SettleUp, CategoryBar,
     ActivityList, BalancesList, MembersList, ExpenseDialog, LucidePlus, LucideX, LucideLink2,
@@ -116,6 +121,7 @@ type Tab = 'expenses' | 'balances' | 'members';
 })
 export class GroupPage {
   protected store = inject(GroupStore);
+  private toast = inject(ToastService);
   protected dialog = viewChild.required(ExpenseDialog);
 
   /** Route params, bound by withComponentInputBinding(). */
@@ -167,6 +173,11 @@ export class GroupPage {
     const target = { x: button.offsetLeft, width: button.offsetWidth };
     play(line, target, animate && this.underlinePlaced ? SPRING.snappy : { duration: 0 });
     this.underlinePlaced = true;
+  }
+
+  protected revalidate() {
+    if (document.visibilityState !== 'visible' || this.dialog().isOpen() || this.toast.current()?.undo) return;
+    this.store.revalidate();
   }
 
   protected count(tab: Tab): number {

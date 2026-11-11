@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, WritableSignal, computed, inject, signal } from '@angular/core';
 import { ApiService } from './api.service';
 import { Activity, Balances, CategoryStats, Expense, Group, NewExpense, NewPayment, Payment } from './models';
 
@@ -11,6 +11,8 @@ import { Activity, Balances, CategoryStats, Expense, Group, NewExpense, NewPayme
 export class GroupStore {
   private api = inject(ApiService);
   private slug = '';
+  private busy = 0;
+  private changes = 0;
 
   readonly group = signal<Group | null>(null);
   readonly expenses = signal<Expense[]>([]);
@@ -66,6 +68,15 @@ export class GroupStore {
     return result;
   }
 
+  async revalidate() {
+    if (!this.slug || this.loading() || this.notFound() || this.busy) return;
+    this.busy++;
+    const before = this.changes;
+    const data = await this.fetchAll().catch(() => null);
+    this.busy--;
+    if (data && before === this.changes) this.apply(data);
+  }
+
   dismissError() {
     this.error.set(null);
   }
@@ -73,6 +84,8 @@ export class GroupStore {
   /** Runs a change, then reloads everything. Resolves to `{ value }` on success, `null` on failure. */
   private async mutate<T>(change: () => Promise<T>, waitFor?: Promise<unknown>): Promise<{ value: T } | null> {
     this.error.set(null);
+    this.busy++;
+    this.changes++;
     try {
       const value = await change();
       await waitFor;
@@ -81,22 +94,34 @@ export class GroupStore {
     } catch (err) {
       this.error.set(errorMessage(err));
       return null;
+    } finally {
+      this.busy--;
     }
   }
 
   private async refresh() {
-    const [group, expenses, payments, balances, stats] = await Promise.all([
+    this.apply(await this.fetchAll());
+  }
+
+  private fetchAll() {
+    return Promise.all([
       this.api.group(this.slug),
       this.api.expenses(this.slug),
       this.api.payments(this.slug),
       this.api.balances(this.slug),
       this.api.categoryStats(this.slug),
     ]);
-    this.group.set(group);
-    this.expenses.set(expenses);
-    this.payments.set(payments);
-    this.balances.set(balances);
-    this.stats.set(stats);
+  }
+
+  private apply([group, expenses, payments, balances, stats]: Awaited<ReturnType<GroupStore['fetchAll']>>) {
+    const put = <T>(target: WritableSignal<T>, value: T) => {
+      if (JSON.stringify(target()) !== JSON.stringify(value)) target.set(value);
+    };
+    put(this.group, group);
+    put(this.expenses, expenses);
+    put(this.payments, payments);
+    put(this.balances, balances);
+    put(this.stats, stats);
   }
 }
 
